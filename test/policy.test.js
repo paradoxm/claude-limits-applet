@@ -154,3 +154,10 @@ test("401 and 403 get names rather than codes: time does not cure them", () => {
     assert.deepEqual(Policy.describeHttpFailure(403),
                      { error: { code: "forbidden" }, backoff: false });
 });
+
+test("a last call stamped in the future does not block polling", () => {
+    // The clock was ahead when it was made; trusting it froze the applet until then.
+    const state = { lastCallAt: NOW + 2100 };
+    assert.equal(Policy.fetchDecision(state, opts()), "fetch");
+    assert.equal(Policy.kickDelay(NOW + 2100, NOW), 4);
+});

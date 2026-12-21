@@ -194,7 +194,7 @@ and the mismatch surfaces as a missing function.
 npm test
 ```
 
-120 tests, run against a real captured API response rather than an invented
+121 tests, run against a real captured API response rather than an invented
 shape. Coverage of `lib/`: 100% of lines and functions.
 
 One branch in `lib/view.js` stays uncovered — the one that loads the sibling

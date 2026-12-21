@@ -10,6 +10,12 @@ var MIN_REQUEST_GAP = 30;
 var BACKOFF_START = 600;
 var BACKOFF_MAX = 3600;
 
+// A call stamped in the future means the clock was ahead when it was made;
+// taken at face value it would block every request until that moment.
+var sinceLastCall = function(lastCallAt, now) {
+    return lastCallAt > now ? Infinity : now - (lastCallAt || 0);
+};
+
 var fetchDecision = function(state, opts) {
     if (state.inFlight) return "in-flight";
     if (!opts.pollingEnabled && !opts.manual) return "off";
@@ -20,7 +26,7 @@ var fetchDecision = function(state, opts) {
     // new attempt, so an impatient click keeps the hour permanently ahead of
     // itself. This is the one wait a click cannot override.
     if (opts.now < (state.serverWaitUntil || 0)) return "rate-limited";
-    if (opts.now - (state.lastCallAt || 0) < MIN_REQUEST_GAP) return "too-soon";
+    if (sinceLastCall(state.lastCallAt, opts.now) < MIN_REQUEST_GAP) return "too-soon";
     if (!opts.manual && opts.now < (state.backoffUntil || 0)) return "backoff";
     return "fetch";
 };
@@ -41,7 +47,7 @@ var nextBackoff = function(current) {
 // The first request waits out the guard gap left by the previous call, or a
 // Cinnamon restart would leave the applet blank until the next tick.
 var kickDelay = function(lastCallAt, now) {
-    return Math.max(4, MIN_REQUEST_GAP - (now - (lastCallAt || 0)) + 1);
+    return Math.max(4, MIN_REQUEST_GAP - sinceLastCall(lastCallAt, now) + 1);
 };
 
 // A few seconds past the moment the wall lifts, so a clock skew of one second
